@@ -254,7 +254,6 @@
   }
   .zone-bar-labels {
     display: flex;
-    justify-content: space-between;
     font-size: 0.65rem;
     color: var(--text-muted);
     letter-spacing: 0.05em;
@@ -401,20 +400,8 @@
     </div>
 
     <div class="zone-bar-wrap">
-      <div class="zone-bar" id="zone-bar">
-        <div class="zone-bar-seg" id="bar-ut2" style="background:var(--ut2-color);flex:8"></div>
-        <div class="zone-bar-seg" id="bar-ut1" style="background:var(--ut1-color);flex:8"></div>
-        <div class="zone-bar-seg" id="bar-at" style="background:var(--at-color);flex:10"></div>
-        <div class="zone-bar-seg" id="bar-tr" style="background:var(--tr-color);flex:15"></div>
-        <div class="zone-bar-seg" id="bar-an" style="background:var(--an-color);flex:5"></div>
-      </div>
-      <div class="zone-bar-labels">
-        <span style="color:var(--ut2-color)">UT2</span>
-        <span style="color:var(--ut1-color)">UT1</span>
-        <span style="color:var(--at-color)">AT</span>
-        <span style="color:var(--tr-color)">TR</span>
-        <span style="color:var(--an-color)">AN</span>
-      </div>
+      <div class="zone-bar" id="zone-bar"></div>
+      <div class="zone-bar-labels" id="zone-bar-labels"></div>
     </div>
 
     <div class="zones-grid" id="zones-grid">
@@ -439,8 +426,8 @@ const ZONES = [
   { id: 'ut2', name: 'UT2', lo: 0.59, hi: 0.67, color: 'var(--ut2-color)', desc: 'Base aerobic · conversational pace · fat metabolism · long rows' },
   { id: 'ut1', name: 'UT1', lo: 0.67, hi: 0.75, color: 'var(--ut1-color)', desc: 'Aerobic development · steady state · can still hold a sentence' },
   { id: 'at',  name: 'AT',  lo: 0.75, hi: 0.85, color: 'var(--at-color)',  desc: 'Lactate threshold · comfortably hard · race pace training' },
-  { id: 'tr',  name: 'TR',  lo: 0.85, hi: 1.00, color: 'var(--tr-color)',  desc: 'High intensity · hard intervals · anaerobic threshold work' },
-  { id: 'an',  name: 'AN',  lo: 1.00, hi: 1.00, color: 'var(--an-color)',  desc: 'Anaerobic · max effort sprints · very short bursts only' },
+  { id: 'tr',  name: 'TR',  lo: 0.85, hi: 0.95, color: 'var(--tr-color)',  desc: 'Oxygen transport · VO₂max intervals · hard race-pace efforts' },
+  { id: 'an',  name: 'AN',  lo: 0.95, hi: 1.00, color: 'var(--an-color)',  desc: 'Anaerobic capacity · very short sprints · near max effort' },
 ];
 
 function computeMHR(age) {
@@ -495,15 +482,44 @@ function calculate() {
 
   document.getElementById('mhr-val').textContent = Math.round(mhr);
 
-  // Build zone cards
+  // Build proportional zone bar
+  const bar = document.getElementById('zone-bar');
+  const barLabels = document.getElementById('zone-bar-labels');
+  bar.innerHTML = '';
+  barLabels.innerHTML = '';
+
+  const zoneRanges = ZONES.map(z => ({
+    z,
+    lo: Math.round(karvonen(mhr, rhr, z.lo)),
+    hi: Math.round(karvonen(mhr, rhr, z.hi))
+  }));
+  const totalSpan = zoneRanges[zoneRanges.length - 1].hi - zoneRanges[0].lo;
+
+  zoneRanges.forEach(({ z, lo, hi }) => {
+    const span = hi - lo;
+    const seg = document.createElement('div');
+    seg.className = 'zone-bar-seg';
+    seg.style.background = z.color;
+    seg.style.flex = span / totalSpan * 100;
+    bar.appendChild(seg);
+
+    const lbl = document.createElement('span');
+    lbl.textContent = z.name;
+    lbl.style.color = z.color;
+    lbl.style.flex = span / totalSpan * 100;
+    lbl.style.textAlign = 'center';
+    barLabels.appendChild(lbl);
+  });
+
+
   const grid = document.getElementById('zones-grid');
   grid.innerHTML = '';
 
   ZONES.forEach((z, i) => {
     const loVal = Math.round(karvonen(mhr, rhr, z.lo));
-    const hiVal = z.hi === 1.00 ? Math.round(mhr) : Math.round(karvonen(mhr, rhr, z.hi));
-    const rangeStr = z.hi === 1.00 ? `${loVal}+` : `${loVal} – ${hiVal}`;
-    const pctStr   = z.hi === 1.00 ? `${Math.round(z.lo * 100)}%+` : `${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}%`;
+    const hiVal = Math.round(karvonen(mhr, rhr, z.hi));
+    const rangeStr = `${loVal} – ${hiVal}`;
+    const pctStr   = `${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}%`;
 
     const card = document.createElement('div');
     card.className = 'zone-card';
