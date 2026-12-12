@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)">
+<script>
+  // Apply a saved theme choice before the page paints (no flash)
+  try {
+    var t = localStorage.getItem('hrz_theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 <title>Rowing Heart Rate Zone Calculator | Karvonen Method</title>
 <meta name="description" content="Calculate your rowing training zones using the Karvonen method. Enter your age, max, and resting heart rate to instantly get UT2, UT1, AT, TR, and AN heart rate zones.">
 <meta name="keywords" content="rowing heart rate zones, Karvonen method, UT2 rowing, heart rate reserve, rowing training calculator, UT1 AT TR zones">
@@ -41,21 +51,66 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --surface2: #1c2128;
-    --border: #30363d;
-    --text: #e6edf3;
-    --text-muted: #7d8590;
-    --accent: #58a6ff;
+  /* Theme: follows the device unless the user picks one (html[data-theme]).
+     Each colour is light-dark(<light>, <dark>). */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"]  { color-scheme: dark; }
 
-    --ut2-color: #3fb950;
-    --ut1-color: #58a6ff;
-    --at-color: #f78166;
-    --tr-color: #ff6e96;
-    --an-color: #bc8cff;
+  :root {
+    --bg:           light-dark(#f6f8fa, #0d1117);
+    --surface:      light-dark(#ffffff, #161b22);
+    --surface2:     light-dark(#f6f8fa, #1c2128);
+    --border:       light-dark(#d0d7de, #30363d);
+    --border-hover: light-dark(#afb8c1, #444c56);
+    --text:         light-dark(#1f2328, #e6edf3);
+    --text-muted:   light-dark(#59636e, #8b949e);
+    /* UI accent is neutral so it never reads as a zone colour */
+    --accent:       light-dark(#1f2328, #c9d1d9);
+    --error:        light-dark(#cf222e, #f78166);
+    --note-bg:      light-dark(rgba(31,35,40,0.03), rgba(201,209,217,0.04));
+    --note-border:  light-dark(rgba(31,35,40,0.12), rgba(201,209,217,0.14));
+    --glow-1:       light-dark(rgba(37,125,224,0.06), rgba(51,140,237,0.07));
+    --glow-2:       light-dark(rgba(238,127,172,0.08), rgba(226,77,139,0.05));
+
+    /* Zone palette: cool (easy) → amber (threshold) → magenta/violet (hard).
+       Same hues stepped per theme; validated for colour-blind separation. */
+    --ut2-color:    light-dark(#00b894, #00a888);
+    --ut1-color:    light-dark(#257de0, #338ced);
+    --at-color:     light-dark(#f2a600, #d28e05);
+    --tr-color:     light-dark(#ee7fac, #e24d8b);
+    --an-color:     light-dark(#6a4ce2, #9887ef);
   }
+
+  /* Theme switch */
+  .topbar {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+  .theme-switch {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    background: var(--surface);
+  }
+  .theme-switch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .theme-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .theme-switch label {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .theme-switch label:hover { color: var(--text); }
+  .theme-switch input:checked + label { background: var(--surface2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+  .theme-switch input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -69,8 +124,8 @@
     align-items: center;
     padding: 40px 20px 60px;
     background-image:
-      radial-gradient(ellipse at 20% 0%, rgba(88,166,255,0.06) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 100%, rgba(255,110,150,0.05) 0%, transparent 60%);
+      radial-gradient(ellipse at 20% 0%, var(--glow-1) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, var(--glow-2) 0%, transparent 60%);
   }
 
   header {
@@ -160,7 +215,7 @@
     user-select: none;
     transition: border-color 0.2s;
   }
-  .toggle-row:hover { border-color: #444c56; }
+  .toggle-row:hover { border-color: var(--border-hover); }
   .toggle-row.active { border-color: var(--accent); }
   .toggle-row input[type="checkbox"] {
     position: absolute;
@@ -188,10 +243,12 @@
     top: 2px; left: 2px;
     width: 14px; height: 14px;
     background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
     border-radius: 50%;
     transition: transform 0.2s;
   }
   .toggle-row.active .toggle-track { background: var(--accent); }
+  .toggle-row.active .toggle-track::after { background: var(--surface); }
   .toggle-row.active .toggle-track::after { transform: translateX(16px); }
   .toggle-label {
     font-size: 0.85rem;
@@ -207,13 +264,13 @@
 
   .error {
     font-size: 0.8rem;
-    color: #f78166;
+    color: var(--error);
     margin-top: -8px;
     margin-bottom: 12px;
   }
   /* Kept in the DOM (empty when there's no error) so the live region announces reliably */
   .error:empty { margin: 0; }
-  .field input[aria-invalid="true"] { border-color: #f78166; }
+  .field input[aria-invalid="true"] { border-color: var(--error); }
 
   .sr-only {
     position: absolute;
@@ -342,7 +399,7 @@
     background: var(--surface2);
     border: 1px solid var(--border);
     border-radius: 10px;
-    border-left-width: 3px;
+    border-left-width: 4px;
     opacity: 0;
     transform: translateY(8px);
     transition: opacity 0.3s ease, transform 0.3s ease;
@@ -382,8 +439,8 @@
   .note-box {
     margin-top: 20px;
     padding: 10px 14px;
-    background: rgba(88,166,255,0.05);
-    border: 1px solid rgba(88,166,255,0.15);
+    background: var(--note-bg);
+    border: 1px solid var(--note-border);
     border-radius: 8px;
     font-size: 0.76rem;
     color: var(--text-muted);
@@ -436,6 +493,15 @@
 </style>
 </head>
 <body>
+
+<div class="topbar">
+  <fieldset class="theme-switch">
+    <legend>Theme</legend>
+    <input type="radio" name="theme" id="theme-system" value="system"><label for="theme-system">System</label>
+    <input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
+    <input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+  </fieldset>
+</div>
 
 <header>
   <h1>Rowing Heart<br>Rate Zones</h1>
@@ -578,7 +644,6 @@ function buildResults() {
 
     const lbl = document.createElement('span');
     lbl.textContent = z.name;
-    lbl.style.color = z.color;
     lbl.style.textAlign = 'center';
     $('zone-bar-labels').appendChild(lbl);
     ui.labels.push(lbl);
@@ -588,13 +653,13 @@ function buildResults() {
     card.style.borderLeftColor = z.color;
     card.innerHTML = `
       <div>
-        <div class="zone-name" style="color:${z.color}">${z.name}</div>
+        <div class="zone-name">${z.name}</div>
       </div>
       <div>
         <div class="zone-desc">${z.desc}</div>
       </div>
       <div>
-        <div class="zone-range" style="color:${z.color}"></div>
+        <div class="zone-range"></div>
         <div class="zone-pct">${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}% HRR</div>
       </div>
     `;
@@ -762,6 +827,37 @@ function triggerUpdate(showErrors = false) {
   calculate(showErrors);
 }
 
+// ── Theme ─────────────────────────────────────────────────────────────────
+const THEME_COLORS = { light: '#f6f8fa', dark: '#0d1117' };
+
+function applyTheme(choice) {
+  const root = document.documentElement;
+  if (choice === 'light' || choice === 'dark') root.dataset.theme = choice;
+  else delete root.dataset.theme;
+
+  // Browser UI colour: follow the choice, or the device when on System
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    const mediaTheme = m.media.includes('light') ? 'light' : 'dark';
+    m.content = THEME_COLORS[choice in THEME_COLORS ? choice : mediaTheme];
+  });
+}
+
+function initTheme() {
+  let choice = 'system';
+  try { choice = localStorage.getItem('hrz_theme') || 'system'; } catch(e) {}
+  if (!['system', 'light', 'dark'].includes(choice)) choice = 'system';
+  $(`theme-${choice}`).checked = true;
+  applyTheme(choice);
+
+  document.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => {
+    applyTheme(r.value);
+    try {
+      if (r.value === 'system') localStorage.removeItem('hrz_theme');
+      else localStorage.setItem('hrz_theme', r.value);
+    } catch(e) {}
+  }));
+}
+
 // ── Shareable link & reset ────────────────────────────────────────────────
 const STORAGE_KEYS = ['hrz_age', 'hrz_rhr', 'hrz_mhr', 'hrz_auto'];
 
@@ -833,6 +929,7 @@ function resetAll() {
 
 document.addEventListener('DOMContentLoaded', () => {
   buildResults();
+  initTheme();
 
   const autoCheck = $('autoMHR');
 
