@@ -501,7 +501,8 @@
     </div>
 
     <div class="note-box" id="mhr-note" hidden>
-      <strong>MHR Formula:</strong> Uses an age-adjusted formula (220 − age below 31; tapers above 30). This is a common approximation — a lab test gives the most accurate result.
+      <strong>Estimated max:</strong> Uses the Tanaka formula (208 − 0.7 × age). Formulas can be off by ±10 bpm for an individual, so a tested max is better.<br>
+      <strong>Field test:</strong> After a thorough warm-up, row a 2k test or 3 min hard / 2 min easy / 3 min all-out. Your peak heart rate in the final minute is a good estimate of your max. Check with a doctor first if you’re new to hard exercise.
     </div>
 
     <div class="formula-note">
@@ -517,7 +518,6 @@
 </div>
 
 <script>
-const MHR_BREAKPOINT = 31;
 
 const ZONES = [
   { id: 'ut2', name: 'UT2', lo: 0.59, hi: 0.67, color: 'var(--ut2-color)', desc: 'Base aerobic · conversational pace · fat metabolism · long rows' },
@@ -530,9 +530,9 @@ const ZONES = [
 const $ = id => document.getElementById(id);
 const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Tanaka, Monahan & Seals (2001), J Am Coll Cardiol 37(1):153–156
 function computeMHR(age) {
-  if (age < MHR_BREAKPOINT) return 220 - age;
-  return 190 - (age - 30) / 2;
+  return 208 - 0.7 * age;
 }
 
 function karvonen(mhr, rhr, pct) {
