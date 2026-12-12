@@ -506,7 +506,8 @@
     </div>
 
     <div class="formula-note">
-      Karvonen formula: (MHR − RHR) × % + RHR
+      Karvonen formula: (MHR − RHR) × % + RHR<br>
+      Zone bands (% of heart rate reserve) for UT2–TR follow the GB Rowing Team Training Matrix (British Rowing), which runs TR up to max. The TR/AN split at 95% is a common convention: AN efforts are too short for heart rate to catch up, so pace them by effort.
     </div>
   </div>
 
@@ -520,11 +521,11 @@
 <script>
 
 const ZONES = [
-  { id: 'ut2', name: 'UT2', lo: 0.59, hi: 0.67, color: 'var(--ut2-color)', desc: 'Base aerobic · conversational pace · fat metabolism · long rows' },
-  { id: 'ut1', name: 'UT1', lo: 0.67, hi: 0.75, color: 'var(--ut1-color)', desc: 'Aerobic development · steady state · can still hold a sentence' },
-  { id: 'at',  name: 'AT',  lo: 0.75, hi: 0.85, color: 'var(--at-color)',  desc: 'Lactate threshold · comfortably hard · race pace training' },
-  { id: 'tr',  name: 'TR',  lo: 0.85, hi: 0.95, color: 'var(--tr-color)',  desc: 'Oxygen transport · VO₂max intervals · hard race-pace efforts' },
-  { id: 'an',  name: 'AN',  lo: 0.95, hi: 1.00, color: 'var(--an-color)',  desc: 'Anaerobic capacity · very short sprints · near max effort' },
+  { id: 'ut2', name: 'UT2', lo: 0.59, hi: 0.67, color: 'var(--ut2-color)', desc: 'Long, steady base work · easy enough to hold a full conversation · builds the aerobic base' },
+  { id: 'ut1', name: 'UT1', lo: 0.67, hi: 0.75, color: 'var(--ut1-color)', desc: 'Steady state with firmer pressure · short sentences only · raises aerobic capacity' },
+  { id: 'at',  name: 'AT',  lo: 0.75, hi: 0.85, color: 'var(--at-color)',  desc: 'Sustained hard pieces, e.g. 2–3 × 10–20 min · a few words at a time · raises lactate threshold' },
+  { id: 'tr',  name: 'TR',  lo: 0.85, hi: 0.95, color: 'var(--tr-color)',  desc: 'Intervals of about 2–8 min near 2k race pace · no talking · builds VO₂max' },
+  { id: 'an',  name: 'AN',  lo: 0.95, hi: 1.00, color: 'var(--an-color)',  desc: 'All-out bursts under 1 minute, like starts and sprints · heart rate lags behind, so go by effort' },
 ];
 
 const $ = id => document.getElementById(id);
