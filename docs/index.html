@@ -202,9 +202,22 @@
     color: #f78166;
     margin-top: -8px;
     margin-bottom: 12px;
-    display: none;
   }
-  .error.visible { display: block; }
+  /* Kept in the DOM (empty when there's no error) so the live region announces reliably */
+  .error:empty { margin: 0; }
+  .field input[aria-invalid="true"] { border-color: #f78166; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
 
   /* Results */
   .results { display: none; }
@@ -371,6 +384,13 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
   @media (max-width: 420px) {
     body { padding: 24px 14px 40px; }
     .card { padding: 20px; }
@@ -390,7 +410,7 @@
 
   <div class="field">
     <label for="age">Age (years)</label>
-    <input type="number" id="age" placeholder="e.g. 35" min="10" max="100">
+    <input type="number" id="age" inputmode="numeric" placeholder="e.g. 35" min="10" max="100" aria-describedby="error">
   </div>
 
   <label class="toggle-row" id="autoToggle">
@@ -401,15 +421,16 @@
 
   <div class="field">
     <label for="mhrInput">Maximum Heart Rate (bpm)</label>
-    <input type="number" id="mhrInput" placeholder="e.g. 185" min="100" max="250">
+    <input type="number" id="mhrInput" inputmode="numeric" placeholder="e.g. 185" min="100" max="250" aria-describedby="error">
   </div>
 
   <div class="field">
     <label for="rhr">Resting Heart Rate (bpm)</label>
-    <input type="number" id="rhr" placeholder="e.g. 55" min="30" max="120">
+    <input type="number" id="rhr" inputmode="numeric" placeholder="e.g. 55" min="30" max="120" aria-describedby="error">
   </div>
 
-  <div class="error" id="error">Please enter your resting heart rate and max heart rate.</div>
+  <div class="error" id="error" aria-live="polite"></div>
+  <div class="sr-only" id="sr-status" aria-live="polite"></div>
 
   <div class="results" id="results">
 
@@ -427,7 +448,7 @@
       </div>
     </div>
 
-    <div class="zone-bar-wrap">
+    <div class="zone-bar-wrap" aria-hidden="true">
       <div class="zone-bar-labels" id="zone-bar-labels"></div>
       <div class="zone-bar" id="zone-bar"></div>
       <div class="zone-bar-ticks" id="zone-bar-ticks"></div>
@@ -464,6 +485,9 @@ const ZONES = [
   { id: 'an',  name: 'AN',  lo: 0.95, hi: 1.00, color: 'var(--an-color)',  desc: 'Anaerobic capacity · very short sprints · near max effort' },
 ];
 
+const $ = id => document.getElementById(id);
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function computeMHR(age) {
   if (age < MHR_BREAKPOINT) return 220 - age;
   return 190 - (age - 30) / 2;
@@ -473,114 +497,52 @@ function karvonen(mhr, rhr, pct) {
   return (mhr - rhr) * pct + rhr;
 }
 
+// Valid range for a field, taken from its min/max attributes
+function range(id) {
+  const el = $(id);
+  return { min: parseFloat(el.min), max: parseFloat(el.max) };
+}
+
+function inRange(id, value) {
+  const { min, max } = range(id);
+  return !isNaN(value) && value >= min && value <= max;
+}
+
 function updateToggleUI() {
-  const checked = document.getElementById('autoMHR').checked;
-  document.getElementById('autoToggle').classList.toggle('active', checked);
+  $('autoToggle').classList.toggle('active', $('autoMHR').checked);
 }
 
 function updateMHRState() {
-  const auto = document.getElementById('autoMHR').checked;
-  const age = parseFloat(document.getElementById('age').value);
-  const mhrInput = document.getElementById('mhrInput');
-  if (auto && !isNaN(age) && age > 0) {
-    mhrInput.value = Math.round(computeMHR(age));
-    mhrInput.disabled = true;
-  } else {
-    mhrInput.disabled = false;
-    if (auto && isNaN(age)) mhrInput.value = '';
+  const auto = $('autoMHR').checked;
+  const age = parseFloat($('age').value);
+  const mhrInput = $('mhrInput');
+  mhrInput.disabled = auto;
+  if (auto) {
+    mhrInput.value = inRange('age', age) ? Math.round(computeMHR(age)) : '';
   }
 }
 
-let lastRendered = null;
+// ── Build the results DOM once; calculate() only updates it ──────────────
+const ui = { segs: [], labels: [], ticks: [], cards: [] };
 
-// showErrors is false while the user is typing (so partial values like "18"
-// don't flash an error) and true once a field is committed (change/blur).
-function calculate(showErrors) {
-  const rhr = parseFloat(document.getElementById('rhr').value);
-  const mhr = parseFloat(document.getElementById('mhrInput').value);
-  const errorEl = document.getElementById('error');
-  const resultsEl = document.getElementById('results');
-
-  let message = null;
-  if (isNaN(rhr) || isNaN(mhr) || rhr <= 0 || mhr <= 0) {
-    message = 'Please enter your resting heart rate and max heart rate.';
-  } else if (rhr >= mhr) {
-    message = 'Resting heart rate must be less than max heart rate.';
-  }
-
-  document.getElementById('mhr-note').hidden = !document.getElementById('autoMHR').checked;
-
-  if (message) {
-    errorEl.textContent = message;
-    errorEl.classList.toggle('visible', showErrors);
-    resultsEl.classList.remove('visible');
-    lastRendered = null;
-    return;
-  }
-
-  errorEl.classList.remove('visible');
-
-  // Skip re-rendering (and re-animating) when nothing changed
-  const key = `${rhr}|${mhr}`;
-  if (key === lastRendered) return;
-  lastRendered = key;
-
-  document.getElementById('mhr-val').textContent = Math.round(mhr);
-
-  // Build proportional zone bar
-  const bar = document.getElementById('zone-bar');
-  const barLabels = document.getElementById('zone-bar-labels');
-  const barTicks = document.getElementById('zone-bar-ticks');
-  bar.innerHTML = '';
-  barLabels.innerHTML = '';
-  barTicks.innerHTML = '';
-
-  const zoneRanges = ZONES.map(z => ({
-    z,
-    lo: Math.round(karvonen(mhr, rhr, z.lo)),
-    hi: Math.round(karvonen(mhr, rhr, z.hi))
-  }));
-  const totalSpan = zoneRanges[zoneRanges.length - 1].hi - zoneRanges[0].lo;
-
-  zoneRanges.forEach(({ z, lo, hi }) => {
-    const span = hi - lo;
+function buildResults() {
+  ZONES.forEach(z => {
     const seg = document.createElement('div');
     seg.className = 'zone-bar-seg';
     seg.style.background = z.color;
-    seg.style.flex = span / totalSpan * 100;
-    bar.appendChild(seg);
+    $('zone-bar').appendChild(seg);
+    ui.segs.push(seg);
 
     const lbl = document.createElement('span');
     lbl.textContent = z.name;
     lbl.style.color = z.color;
-    lbl.style.flex = span / totalSpan * 100;
     lbl.style.textAlign = 'center';
-    barLabels.appendChild(lbl);
-  });
-
-  // bpm tick at each zone boundary
-  const start = zoneRanges[0].lo;
-  const boundaries = [...zoneRanges.map(r => r.lo), zoneRanges[zoneRanges.length - 1].hi];
-  boundaries.forEach(bpm => {
-    const tick = document.createElement('span');
-    tick.textContent = bpm;
-    tick.style.left = `${(bpm - start) / totalSpan * 100}%`;
-    barTicks.appendChild(tick);
-  });
-
-  const grid = document.getElementById('zones-grid');
-  grid.innerHTML = '';
-
-  ZONES.forEach((z, i) => {
-    const loVal = Math.round(karvonen(mhr, rhr, z.lo));
-    const hiVal = Math.round(karvonen(mhr, rhr, z.hi));
-    const rangeStr = `${loVal} – ${hiVal}`;
-    const pctStr   = `${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}%`;
+    $('zone-bar-labels').appendChild(lbl);
+    ui.labels.push(lbl);
 
     const card = document.createElement('div');
     card.className = 'zone-card';
     card.style.borderLeftColor = z.color;
-
     card.innerHTML = `
       <div>
         <div class="zone-name" style="color:${z.color}">${z.name}</div>
@@ -589,24 +551,161 @@ function calculate(showErrors) {
         <div class="zone-desc">${z.desc}</div>
       </div>
       <div>
-        <div class="zone-range" style="color:${z.color}">${rangeStr}</div>
-        <div class="zone-pct">${pctStr} HRR</div>
+        <div class="zone-range" style="color:${z.color}"></div>
+        <div class="zone-pct">${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}% HRR</div>
       </div>
     `;
-    grid.appendChild(card);
-
-    // Staggered animation
-    setTimeout(() => card.classList.add('show'), 60 * i);
+    $('zones-grid').appendChild(card);
+    ui.cards.push({ el: card, range: card.querySelector('.zone-range') });
   });
 
+  // One tick per zone boundary (zones + 1)
+  for (let i = 0; i <= ZONES.length; i++) {
+    const tick = document.createElement('span');
+    $('zone-bar-ticks').appendChild(tick);
+    ui.ticks.push(tick);
+  }
+}
+
+// ── Validation ────────────────────────────────────────────────────────────
+const touched = new Set();   // fields the user has committed a value in
+
+// Returns null if valid, else { message, fields } for the first problem found.
+function validate() {
+  const auto = $('autoMHR').checked;
+  const age = parseFloat($('age').value);
+  const mhr = parseFloat($('mhrInput').value);
+  const rhr = parseFloat($('rhr').value);
+  const r = id => range(id);
+
+  if (auto && !inRange('age', age)) {
+    return { message: `Enter an age between ${r('age').min} and ${r('age').max} to calculate max heart rate.`, fields: ['age'] };
+  }
+  if (isNaN(mhr)) {
+    return { message: 'Enter your max heart rate.', fields: ['mhrInput'] };
+  }
+  if (!inRange('mhrInput', mhr)) {
+    return { message: `Max heart rate should be between ${r('mhrInput').min} and ${r('mhrInput').max} bpm.`, fields: ['mhrInput'] };
+  }
+  if (isNaN(rhr)) {
+    return { message: 'Enter your resting heart rate.', fields: ['rhr'] };
+  }
+  if (!inRange('rhr', rhr)) {
+    return { message: `Resting heart rate should be between ${r('rhr').min} and ${r('rhr').max} bpm.`, fields: ['rhr'] };
+  }
+  if (rhr >= mhr) {
+    return { message: 'Resting heart rate must be less than max heart rate.', fields: ['rhr', 'mhrInput'] };
+  }
+  return null;
+}
+
+function setError(problem, show) {
+  const visible = show && problem && problem.fields.some(f => touched.has(f));
+  $('error').textContent = visible ? problem.message : '';
+  ['age', 'mhrInput', 'rhr'].forEach(id => {
+    const invalid = visible && problem.fields.includes(id);
+    if (invalid) $(id).setAttribute('aria-invalid', 'true');
+    else $(id).removeAttribute('aria-invalid');
+  });
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────
+let lastRendered = null;
+let showTimers = [];
+
+function showResults() {
+  const resultsEl = $('results');
+  if (resultsEl.classList.contains('visible')) return;
+
+  showTimers.forEach(clearTimeout);
+  showTimers = [];
+  ui.cards.forEach(c => c.el.classList.remove('show'));
   resultsEl.classList.add('visible');
 
-  // Try to save (graceful fallback)
+  if (reducedMotion) {
+    ui.cards.forEach(c => c.el.classList.add('show'));
+  } else {
+    void resultsEl.offsetWidth; // let the hidden state apply before transitioning
+    ui.cards.forEach((c, i) => showTimers.push(setTimeout(() => c.el.classList.add('show'), 60 * i)));
+  }
+}
+
+function hideResults() {
+  $('results').classList.remove('visible');
+  lastRendered = null;
+}
+
+// showErrors is false while the user is typing (so partial values like "18"
+// don't flash an error) and true once a field is committed (change).
+function calculate(showErrors) {
+  $('mhr-note').hidden = !$('autoMHR').checked;
+
+  const problem = validate();
+  setError(problem, showErrors);
+  if (problem) {
+    hideResults();
+    return;
+  }
+
+  const rhr = parseFloat($('rhr').value);
+  const mhr = parseFloat($('mhrInput').value);
+  const key = `${rhr}|${mhr}`;
+
+  if (key !== lastRendered) {
+    lastRendered = key;
+    render(mhr, rhr);
+    save(rhr, mhr);
+  }
+  showResults();
+
+  // Announce the result to screen readers only when a value is committed
+  if (showErrors) $('sr-status').textContent = summary(mhr, rhr);
+}
+
+function zoneRanges(mhr, rhr) {
+  // Boundaries are shared, so each zone ends 1 bpm below the next one's start;
+  // the last zone runs up to max heart rate.
+  return ZONES.map((z, i) => {
+    const lo = Math.round(karvonen(mhr, rhr, z.lo));
+    const hiEdge = Math.round(karvonen(mhr, rhr, z.hi));
+    const isLast = i === ZONES.length - 1;
+    const hi = Math.max(lo, isLast ? hiEdge : hiEdge - 1);
+    return { z, lo, hi, hiEdge };
+  });
+}
+
+function render(mhr, rhr) {
+  $('mhr-val').textContent = Math.round(mhr);
+
+  const ranges = zoneRanges(mhr, rhr);
+  const start = ranges[0].lo;
+  const totalSpan = Math.max(1, ranges[ranges.length - 1].hiEdge - start);
+
+  ranges.forEach(({ lo, hi, hiEdge }, i) => {
+    const flex = (hiEdge - lo) / totalSpan * 100;
+    ui.segs[i].style.flex = flex;
+    ui.labels[i].style.flex = flex;
+    ui.cards[i].range.textContent = lo === hi ? `${lo}` : `${lo} – ${hi}`;
+  });
+
+  const boundaries = [...ranges.map(r => r.lo), ranges[ranges.length - 1].hiEdge];
+  boundaries.forEach((bpm, i) => {
+    ui.ticks[i].textContent = bpm;
+    ui.ticks[i].style.left = `${(bpm - start) / totalSpan * 100}%`;
+  });
+}
+
+function summary(mhr, rhr) {
+  const parts = zoneRanges(mhr, rhr).map(({ z, lo, hi }) => `${z.name} ${lo} to ${hi}`);
+  return `Max heart rate ${Math.round(mhr)}. Zones in bpm: ${parts.join(', ')}.`;
+}
+
+function save(rhr, mhr) {
   try {
-    localStorage.setItem('hrz_age', document.getElementById('age').value);
+    localStorage.setItem('hrz_age', $('age').value);
     localStorage.setItem('hrz_rhr', rhr);
     localStorage.setItem('hrz_mhr', mhr);
-    localStorage.setItem('hrz_auto', document.getElementById('autoMHR').checked);
+    localStorage.setItem('hrz_auto', $('autoMHR').checked);
   } catch(e) { /* storage unavailable */ }
 }
 
@@ -616,18 +715,23 @@ function triggerUpdate(showErrors = false) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const autoCheck  = document.getElementById('autoMHR');
+  buildResults();
+
+  const autoCheck = $('autoMHR');
 
   // The <label> forwards clicks to the checkbox natively; just react to the change.
   autoCheck.addEventListener('change', () => {
     updateToggleUI();
-    triggerUpdate();
+    triggerUpdate(true);
   });
 
   ['age', 'rhr', 'mhrInput'].forEach(id => {
-    const el = document.getElementById(id);
+    const el = $(id);
     el.addEventListener('input', () => triggerUpdate(false));
-    el.addEventListener('change', () => triggerUpdate(true));
+    el.addEventListener('change', () => {
+      touched.add(id);
+      triggerUpdate(true);
+    });
   });
 
   // Restore saved values
@@ -637,16 +741,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const sMhr  = localStorage.getItem('hrz_mhr');
     const sAuto = localStorage.getItem('hrz_auto') === 'true';
 
-    if (sAge) document.getElementById('age').value = sAge;
-    if (sRhr) document.getElementById('rhr').value = sRhr;
-    if (sMhr) document.getElementById('mhrInput').value = sMhr;
+    if (sAge) $('age').value = sAge;
+    if (sRhr) $('rhr').value = sRhr;
+    if (sMhr) $('mhrInput').value = sMhr;
     autoCheck.checked = sAuto;
   } catch(e) { /* storage unavailable, skip */ }
 
   updateToggleUI();
-  // Only auto-calculate if we restored data
-  if (document.getElementById('rhr').value) triggerUpdate();
-  else updateMHRState();
+  triggerUpdate(false);
 });
 </script>
 
