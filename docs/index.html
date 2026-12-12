@@ -207,6 +207,13 @@
   }
   .field input[type="number"]::-webkit-inner-spin-button,
   .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .field-hint {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .field-hint a { color: var(--text); }
   .field input[type="number"]:focus {
     outline: none;
     border-color: var(--accent);
@@ -624,7 +631,8 @@
 
   <div class="field">
     <label for="rhr">Resting heart rate (bpm)</label>
-    <input type="number" id="rhr" inputmode="numeric" placeholder="e.g. 55" min="30" max="120" aria-describedby="error">
+    <input type="number" id="rhr" inputmode="numeric" placeholder="e.g. 55" min="30" max="120" aria-describedby="rhr-hint error">
+    <p class="field-hint" id="rhr-hint">Measure on waking, before you get up, and average a few mornings. <a href="#measure-rhr">How to measure</a></p>
   </div>
 
   <div class="error" id="error" aria-live="polite"></div>
@@ -683,6 +691,9 @@
 
     <h3>Where the numbers come from</h3>
     <p>The UT2–TR bands follow the GB Rowing Team Training Matrix from British Rowing, which runs TR all the way to max. Splitting off AN at 95% is a common convention: AN efforts are too short for heart rate to catch up, so pace them by effort rather than heart rate.</p>
+
+    <h3 id="measure-rhr">Measuring your resting heart rate</h3>
+    <p>Your resting heart rate shifts every zone, so it’s worth measuring carefully. Take it first thing in the morning, lying in bed before you get up or have any caffeine: count your pulse for 60 seconds, or use a chest strap or the resting heart rate your watch reports. Average three to five mornings. A reading several beats above your usual can be a sign of fatigue, illness or poor sleep, so use your typical value rather than one high day.</p>
 
     <h3 id="test-max">Testing your max heart rate</h3>
     <p>If you don’t know your max, the calculator can estimate it from your age using the Tanaka formula (208 − 0.7 × age). Formulas can be off by ±10 bpm for an individual, so a tested max gives more accurate zones. After a thorough warm-up, row a 2k test, or 3 min hard / 2 min easy / 3 min all-out. Your peak heart rate in the final minute is a good estimate of your max. Check with a doctor first if you’re new to hard exercise.</p>
