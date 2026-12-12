@@ -171,12 +171,12 @@
 
   .section-title {
     font-family: 'Barlow Condensed', sans-serif;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 14px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    color: var(--text);
+    margin-bottom: 16px;
   }
 
   .field { margin-bottom: 16px; }
@@ -305,9 +305,9 @@
   }
   .mhr-display .value {
     font-family: 'Barlow Condensed', sans-serif;
-    font-size: 3rem;
-    font-weight: 800;
-    line-height: 1;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
     color: var(--text);
   }
   .mhr-display .unit {
@@ -578,7 +578,7 @@
 </header>
 
 <div class="card">
-  <div class="section-title">Inputs</div>
+  <h2 class="section-title">Inputs</h2>
 
   <div class="field">
     <label for="age">Age (years)</label>
@@ -613,7 +613,7 @@
     <div class="divider"></div>
 
     <div class="results-head">
-      <div class="section-title">Results</div>
+      <h2 class="section-title">Results</h2>
       <span class="copy-status" id="copyStatus"></span>
       <button type="button" class="icon-btn" id="copyLink" aria-label="Copy link to these zones" title="Copy link to these zones" disabled><svg class="icon icon-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
     </div>
