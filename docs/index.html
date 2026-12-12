@@ -47,10 +47,18 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Barlow-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/BarlowCondensed-ExtraBold-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Self-hosted Barlow (SIL Open Font License, see fonts/OFL.txt), Latin subset */
+  @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 300; font-display: swap; src: url('fonts/Barlow-Light-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/Barlow-Regular-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/Barlow-Medium-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/Barlow-SemiBold-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/BarlowCondensed-SemiBold-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/BarlowCondensed-Bold-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/BarlowCondensed-ExtraBold-latin.woff2') format('woff2'); }
+
   /* Theme: follows the device unless the user picks one (html[data-theme]).
      Each colour is light-dark(<light>, <dark>). */
   :root { color-scheme: light dark; }
@@ -490,7 +498,7 @@
     color: var(--text-muted);
     line-height: 1.5;
   }
-  .note-box strong { color: var(--text); }
+  .note-box strong { color: var(--text); font-weight: 600; }
 
   .note-box a { color: var(--text); }
 
