@@ -387,7 +387,7 @@
   .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .icon-btn .icon-check { display: none; }
-  .icon-btn.copied .icon-link { display: none; }
+  .icon-btn.copied .icon-main { display: none; }
   .icon-btn.copied .icon-check { display: block; }
   .icon-btn.copied { color: var(--text); }
   .copy-status {
@@ -547,6 +547,24 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  /* Print: a one-page zone sheet in light colours */
+  .print-only { display: none; }
+  @media print {
+    :root, :root[data-theme] { color-scheme: light !important; }
+    @page { margin: 14mm; }
+    body { background: #fff !important; padding: 0; min-height: 0; }
+    .topbar, .inputs-section, .results-head, .mhr-display,
+    .divider, .note-box, .explainer, .error { display: none !important; }
+    .print-only { display: block; }
+    header { margin-bottom: 16px; animation: none; }
+    header h1 br { display: none; }
+    .card { max-width: none; border: none; padding: 0; animation: none; background: none; }
+    .results, .results.visible { animation: none; }
+    .print-summary { text-align: center; font-size: 0.9rem; color: var(--text); margin: 0 0 20px; }
+    .zone-card { opacity: 1 !important; transform: none !important; background: none; break-inside: avoid; }
+    .zone-bar-seg, .zone-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation: none !important;
@@ -573,11 +591,12 @@
 </div>
 
 <header>
-  <h1>Rowing Heart<br>Rate Zones</h1>
+  <h1>Rowing Heart <br>Rate Zones</h1>
   <p>Karvonen method — based on heart rate reserve</p>
 </header>
 
 <div class="card">
+  <div class="inputs-section">
   <h2 class="section-title">Inputs</h2>
 
   <div class="field">
@@ -606,6 +625,7 @@
   <div class="actions">
     <button type="button" class="btn secondary" id="reset">Reset</button>
   </div>
+  </div>
   <div class="sr-only" id="sr-status" aria-live="polite"></div>
 
   <div class="results" id="results">
@@ -615,8 +635,11 @@
     <div class="results-head">
       <h2 class="section-title">Results</h2>
       <span class="copy-status" id="copyStatus"></span>
-      <button type="button" class="icon-btn" id="copyLink" aria-label="Copy link to these zones" title="Copy link to these zones" disabled><svg class="icon icon-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <button type="button" class="icon-btn" id="copyLink" aria-label="Copy link to these zones" title="Copy link to these zones" disabled><svg class="icon icon-main" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <button type="button" class="icon-btn" id="copyZones" aria-label="Copy zones as text" title="Copy zones as text"><svg class="icon icon-main" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg><svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <button type="button" class="icon-btn" id="printZones" aria-label="Print zones" title="Print zones"><svg class="icon icon-main" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
     </div>
+    <p class="print-only print-summary" id="printSummary"></p>
 
     <div class="mhr-display">
       <div>
@@ -829,7 +852,7 @@ function calculate(showErrors) {
 
   const problem = validate();
   setError(problem, showErrors);
-  $('copyLink').disabled = !!problem;
+  ['copyLink', 'copyZones', 'printZones'].forEach(id => { $(id).disabled = !!problem; });
   if (problem) {
     hideResults();
     return;
@@ -868,6 +891,7 @@ function zoneRanges(mhr, rhr) {
 
 function render(mhr, rhr) {
   $('mhr-val').textContent = Math.round(mhr);
+  $('printSummary').textContent = `Max heart rate ${Math.round(mhr)} bpm · Resting heart rate ${Math.round(rhr)} bpm · ${location.host || 'heartratezone.xyz'}`;
 
   const ranges = zoneRanges(mhr, rhr);
   const start = ranges[0].lo;
@@ -979,16 +1003,14 @@ function loadFromStorage() {
 
 let copyResetTimer = null;
 
-async function copyLink() {
-  const btn = $('copyLink');
-  let message, ok = false;
+async function copyToClipboard(btn, text, okMessage, failMessage) {
+  let message = failMessage, ok = false;
   try {
-    await navigator.clipboard.writeText(shareURL());
-    message = 'Link copied';
+    await navigator.clipboard.writeText(text);
+    message = okMessage;
     ok = true;
-  } catch(e) {
-    message = 'Couldn’t copy — use the address bar';
-  }
+  } catch(e) { /* clipboard unavailable */ }
+  document.querySelectorAll('.icon-btn.copied').forEach(b => b.classList.remove('copied'));
   btn.classList.toggle('copied', ok);
   $('copyStatus').textContent = message;
   $('sr-status').textContent = message;
@@ -997,6 +1019,30 @@ async function copyLink() {
     btn.classList.remove('copied');
     $('copyStatus').textContent = '';
   }, 2000);
+}
+
+function copyLink() {
+  copyToClipboard($('copyLink'), shareURL(), 'Link copied', 'Couldn’t copy — use the address bar');
+}
+
+// Plain-text zones for a message or training log
+function zonesText() {
+  const rhr = parseFloat($('rhr').value);
+  const mhr = parseFloat($('mhrInput').value);
+  const lines = zoneRanges(mhr, rhr).map(({ z, lo, hi }) =>
+    `${z.name.padEnd(4)}${`${lo}–${hi} bpm`.padEnd(14)}(${Math.round(z.lo * 100)}–${Math.round(z.hi * 100)}% HRR)`);
+  return [
+    'Rowing heart rate zones (Karvonen method)',
+    `Max HR ${Math.round(mhr)} · Resting HR ${Math.round(rhr)}`,
+    '',
+    ...lines,
+    '',
+    shareURL(),
+  ].join('\n');
+}
+
+function copyZones() {
+  copyToClipboard($('copyZones'), zonesText(), 'Zones copied', 'Couldn’t copy zones');
 }
 
 function resetAll() {
@@ -1033,6 +1079,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('copyLink').addEventListener('click', copyLink);
+  $('copyZones').addEventListener('click', copyZones);
+  $('printZones').addEventListener('click', () => window.print());
   $('reset').addEventListener('click', resetAll);
 
   // A shared link takes precedence over values saved on this device
