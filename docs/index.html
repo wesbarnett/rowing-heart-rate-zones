@@ -448,25 +448,42 @@
   }
   .note-box strong { color: var(--text); }
 
-  /* Explainer */
+  .note-box a { color: var(--text); }
+
+  /* About section */
   .explainer {
     margin-top: 22px;
     padding-top: 22px;
     border-top: 1px solid var(--border);
   }
+  .explainer h3 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    margin: 18px 0 6px;
+    scroll-margin-top: 16px;
+  }
+  .explainer h2 + h3 { margin-top: 0; }
   .explainer p {
     font-size: 0.85rem;
     color: var(--text-muted);
     line-height: 1.7;
     font-weight: 300;
   }
-
-  /* Formula note */
-  .formula-note {
-    margin-top: 16px;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    line-height: 1.5;
+  .explainer p + p { margin-top: 8px; }
+  .explainer .formula {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.02em;
+    padding: 6px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: inline-block;
   }
 
   @keyframes fadeUp {
@@ -567,20 +584,27 @@
     </div>
 
     <div class="note-box" id="mhr-note" hidden>
-      <strong>Estimated max:</strong> Uses the Tanaka formula (208 − 0.7 × age). Formulas can be off by ±10 bpm for an individual, so a tested max is better.<br>
-      <strong>Field test:</strong> After a thorough warm-up, row a 2k test or 3 min hard / 2 min easy / 3 min all-out. Your peak heart rate in the final minute is a good estimate of your max. Check with a doctor first if you’re new to hard exercise.
-    </div>
-
-    <div class="formula-note">
-      Karvonen formula: (MHR − RHR) × % + RHR<br>
-      Zone bands (% of heart rate reserve) for UT2–TR follow the GB Rowing Team Training Matrix (British Rowing), which runs TR up to max. The TR/AN split at 95% is a common convention: AN efforts are too short for heart rate to catch up, so pace them by effort.
+      <strong>Estimated max:</strong> Your max is estimated from your age and can be off by ±10 bpm. A tested max is more accurate — see <a href="#test-max">Testing your max heart rate</a> below.
     </div>
   </div>
 
-  <div class="explainer">
-    <div class="section-title">About Heart Rate Zones</div>
-    <p>Heart rate zones allow rowers to train with intention rather than just effort. Each zone targets a different physiological system: UT2 builds the aerobic base and fat-burning efficiency needed for long on-water sessions; UT1 develops cardiovascular capacity at a comfortably sustained pace; AT trains the body to sustain harder efforts before lactate accumulates; TR pushes VO₂max and oxygen transport, building the engine for race-pace work; and AN develops the short, explosive anaerobic capacity used in starts and sprint finishes. Because rowing is an aerobic-dominant sport — even a 2km race is roughly 70–80% aerobic — the majority of training volume should sit in UT2 and UT1, with higher zones used sparingly. Tracking zones via the Karvonen method accounts for individual fitness by using heart rate reserve (the range between resting and maximum heart rate), making the zones more accurate than simple percentages of maximum heart rate alone.</p>
-  </div>
+  <section class="explainer" aria-labelledby="about-title">
+    <h2 class="section-title" id="about-title">About these zones</h2>
+
+    <h3>How zones are calculated</h3>
+    <p>Each zone is a percentage of your heart rate reserve — the range between your resting and maximum heart rate — added on top of your resting heart rate. This is the Karvonen method:</p>
+    <p class="formula">(MHR − RHR) × % + RHR</p>
+    <p>Because it accounts for your resting heart rate, it reflects your fitness better than a simple percentage of max heart rate.</p>
+
+    <h3>Where the numbers come from</h3>
+    <p>The UT2–TR bands follow the GB Rowing Team Training Matrix from British Rowing, which runs TR all the way to max. Splitting off AN at 95% is a common convention: AN efforts are too short for heart rate to catch up, so pace them by effort rather than heart rate.</p>
+
+    <h3 id="test-max">Testing your max heart rate</h3>
+    <p>If you don’t know your max, the calculator can estimate it from your age using the Tanaka formula (208 − 0.7 × age). Formulas can be off by ±10 bpm for an individual, so a tested max gives more accurate zones. After a thorough warm-up, row a 2k test, or 3 min hard / 2 min easy / 3 min all-out. Your peak heart rate in the final minute is a good estimate of your max. Check with a doctor first if you’re new to hard exercise.</p>
+
+    <h3>Using the zones</h3>
+    <p>Rowing is an aerobic sport — even a 2k race is roughly 70–80% aerobic — so most training should sit in UT2 and UT1, with AT, TR and AN used sparingly. Heart rate lags behind effort and drifts with heat, fatigue and caffeine, so treat the zones as a guide rather than exact limits.</p>
+  </section>
 
 </div>
 
