@@ -100,10 +100,11 @@
   .theme-switch legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .theme-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
   .theme-switch label {
-    padding: 4px 10px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
     border-radius: 6px;
-    font-size: 0.75rem;
-    font-weight: 500;
     color: var(--text-muted);
     cursor: pointer;
     transition: background 0.2s, color 0.2s;
@@ -322,6 +323,7 @@
   /* Actions */
   .actions {
     display: flex;
+    justify-content: flex-end;
     gap: 8px;
     margin-bottom: 4px;
   }
@@ -342,6 +344,48 @@
   .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn.secondary { flex: 0 0 auto; color: var(--text-muted); }
+
+  /* Icons */
+  .icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .results-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .results-head .section-title { margin-bottom: 0; margin-right: auto; }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .icon-btn .icon-check { display: none; }
+  .icon-btn.copied .icon-link { display: none; }
+  .icon-btn.copied .icon-check { display: block; }
+  .icon-btn.copied { color: var(--text); }
+  .copy-status {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
 
   /* Zone bar */
   .zone-bar-wrap {
@@ -514,9 +558,9 @@
 <div class="topbar">
   <fieldset class="theme-switch">
     <legend>Theme</legend>
-    <input type="radio" name="theme" id="theme-system" value="system"><label for="theme-system">System</label>
-    <input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light">Light</label>
-    <input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark">Dark</label>
+    <input type="radio" name="theme" id="theme-system" value="system"><label for="theme-system" title="Match system"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="sr-only">System</span></label>
+    <input type="radio" name="theme" id="theme-light" value="light"><label for="theme-light" title="Light"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span class="sr-only">Light</span></label>
+    <input type="radio" name="theme" id="theme-dark" value="dark"><label for="theme-dark" title="Dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span class="sr-only">Dark</span></label>
   </fieldset>
 </div>
 
@@ -552,7 +596,6 @@
   <div class="error" id="error" aria-live="polite"></div>
 
   <div class="actions">
-    <button type="button" class="btn" id="copyLink" disabled>Copy link to these zones</button>
     <button type="button" class="btn secondary" id="reset">Reset</button>
   </div>
   <div class="sr-only" id="sr-status" aria-live="polite"></div>
@@ -561,7 +604,11 @@
 
     <div class="divider"></div>
 
-    <div class="section-title">Results</div>
+    <div class="results-head">
+      <div class="section-title">Results</div>
+      <span class="copy-status" id="copyStatus"></span>
+      <button type="button" class="icon-btn" id="copyLink" aria-label="Copy link to these zones" title="Copy link to these zones" disabled><svg class="icon icon-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><svg class="icon icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+    </div>
 
     <div class="mhr-display">
       <div>
@@ -926,17 +973,22 @@ let copyResetTimer = null;
 
 async function copyLink() {
   const btn = $('copyLink');
-  let message;
+  let message, ok = false;
   try {
     await navigator.clipboard.writeText(shareURL());
     message = 'Link copied';
+    ok = true;
   } catch(e) {
     message = 'Couldn’t copy — use the address bar';
   }
-  btn.textContent = message;
+  btn.classList.toggle('copied', ok);
+  $('copyStatus').textContent = message;
   $('sr-status').textContent = message;
   clearTimeout(copyResetTimer);
-  copyResetTimer = setTimeout(() => { btn.textContent = 'Copy link to these zones'; }, 2000);
+  copyResetTimer = setTimeout(() => {
+    btn.classList.remove('copied');
+    $('copyStatus').textContent = '';
+  }, 2000);
 }
 
 function resetAll() {
